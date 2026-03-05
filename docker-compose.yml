@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - PORT=3000
+      - DATABASE_URL=postgresql://user:password@db:5432/v3consultoria?schema=public
+    ports:
+      - "3001:3000" # Mapeado para 3001 localmente para não conflitar
+    depends_on:
+      - db
+    networks:
+      - v3-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:3001 # Apenas para ambiente de dev local
+    restart: always
+    ports:
+      - "3005:3000" # Acesso local no navegador: http://localhost:3005
+    depends_on:
+      - backend
+    networks:
+      - v3-network
+
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: v3consultoria
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - v3-network
+
+networks:
+  v3-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

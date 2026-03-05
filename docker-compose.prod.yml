@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      - PORT=3000
+      # A variável DATABASE_URL deve ser definida no ambiente da VPS ou num arquivo .env seguro no servidor
+      - DATABASE_URL=${DATABASE_URL}
+    depends_on:
+      - db
+    networks:
+      - global-network # Rede global do NGINX reverso
+      - v3-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      # Em produção, o Nginx global fará o roteamento de /api/ para o backend, então VITE_API_URL pode ser vazia
+      args:
+        - VITE_API_URL=
+    restart: always
+    depends_on:
+      - backend
+    networks:
+      - global-network # Rede global do NGINX reverso para acesso via domínio
+
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+      POSTGRES_DB: v3consultoria
+    volumes:
+      - v3_postgres_data:/var/lib/postgresql/data
+    networks:
+      - v3-network
+
+networks:
+  global-network:
+    external: true
+  v3-network:
+    driver: bridge
+
+volumes:
+  v3_postgres_data:
